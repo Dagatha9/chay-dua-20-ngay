@@ -61,7 +61,7 @@ input:focus,select:focus{outline:2px solid var(--teal2);border-color:transparent
 .ent .c{font-weight:700;font-variant-numeric:tabular-nums}
 .ent .d{color:var(--mut);font-size:12px}
 .tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:20px;white-space:nowrap}
-.tag.done{background:var(--ok-l);color:var(--ok)}.tag.pending{background:var(--gold-l);color:var(--warn)}.tag.other_unit{background:var(--bad-l);color:var(--bad)}
+.tag.done{background:var(--ok-l);color:var(--ok)}.tag.pending{background:var(--gold-l);color:var(--warn)}.tag.other_unit{background:var(--bad-l);color:var(--bad)}.tag.no_cif{background:#eef1f4;color:#55606b}
 .muted{color:var(--mut);font-size:13px}
 .hidden{display:none!important}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -102,8 +102,6 @@ th{color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
       <h2>Đăng nhập cán bộ</h2>
       <label for="selStaff">Họ tên</label>
       <select id="selStaff"><option value="">— Chọn tên —</option></select>
-      <label for="inPin">Mã PIN</label>
-      <input id="inPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN được cấp">
       <button class="btn full" id="btnLogin">Vào nhập khách hàng</button>
       <div id="loginMsg"></div>
     </div>
@@ -111,10 +109,10 @@ th{color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
       <div class="who-chip"><div><b id="meName"></b><div class="muted" id="meGrp"></div></div><button class="btn sm ghost" id="btnLogout">Đổi người</button></div>
       <div class="card">
         <h2>Đăng ký khách hàng</h2>
-        <label for="inCif">Số CIF khách hàng</label>
+        <label for="inNote">Tên khách hàng <span style="color:var(--bad)">*</span></label>
+        <input id="inNote" maxlength="120" autocomplete="off" placeholder="VD: Nguyễn Thị Bình">
+        <label for="inCif">Số CIF <span style="font-weight:400">(tuỳ chọn – KH mới chưa có CIF thì để trống, bổ sung sau)</span></label>
         <input id="inCif" inputmode="numeric" autocomplete="off" placeholder="VD: 10033965">
-        <label for="inNote">Ghi chú (tuỳ chọn)</label>
-        <input id="inNote" maxlength="200" placeholder="Tên KH / sản phẩm vay…">
         <div class="flex" style="margin-top:12px">
           <button class="btn ghost" id="btnCheck" style="flex:1">Kiểm tra</button>
           <button class="btn" id="btnAdd" style="flex:1.4">Đăng ký</button>
@@ -125,11 +123,6 @@ th{color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
         <h2>Khách hàng của tôi</h2>
         <div class="stats"><div><b id="mReg">0</b><span>Đã đăng ký</span></div><div><b id="mDone">0</b><span>Hoàn thành</span></div><div><b id="mTarget">0</b><span>Chỉ tiêu</span></div></div>
         <div id="myList" class="muted">Chưa có khách hàng nào.</div>
-      </div>
-      <div class="card">
-        <h2>Đổi mã PIN</h2>
-        <div class="flex"><input id="inNewPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN mới (4–8 số)"><button class="btn ghost" id="btnChPin">Đổi</button></div>
-        <div id="pinMsg"></div>
       </div>
     </div>
   </section>
@@ -160,14 +153,9 @@ th{color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
       </div>
       <div class="card">
         <h2>Danh sách khách hàng đã đăng ký</h2>
-        <div class="flex"><select id="fStaff"><option value="">Tất cả cán bộ</option></select><select id="fStatus"><option value="">Mọi trạng thái</option><option value="done">Hoàn thành</option><option value="pending">Chờ đối chiếu</option><option value="other_unit">Ghi nhận ở đơn vị khác</option></select></div>
-        <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Cán bộ</th><th>CIF</th><th>Ngày</th><th>Trạng thái</th><th></th></tr></thead><tbody id="admRows"></tbody></table></div>
+        <div class="flex"><select id="fStaff"><option value="">Tất cả cán bộ</option></select><select id="fStatus"><option value="">Mọi trạng thái</option><option value="done">Hoàn thành</option><option value="pending">Chờ đối chiếu</option><option value="other_unit">Ghi nhận ở đơn vị khác</option><option value="no_cif">Chưa có CIF</option></select></div>
+        <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Cán bộ</th><th>Khách hàng</th><th>Ngày</th><th>Trạng thái</th><th></th></tr></thead><tbody id="admRows"></tbody></table></div>
         <button class="btn ghost full" id="btnCsv">Tải danh sách (.csv)</button>
-      </div>
-      <div class="card">
-        <h2>Cấp lại PIN cho cán bộ</h2>
-        <div class="flex"><select id="rsStaff"></select><input id="rsPin" inputmode="numeric" maxlength="8" placeholder="PIN mới"><button class="btn ghost" id="btnRs">Lưu</button></div>
-        <div id="rsMsg"></div>
       </div>
     </div>
   </section>
@@ -196,7 +184,7 @@ const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null}
 const unitize = t => String(t ?? "").replace(/\(?(1\d{11})\)?/g, (m,c) => UNITS[c] ? "(" + UNITS[c] + ")" : m);
 function say(el, text, kind){ text = unitize(text); $(el).innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ""; }
 async function rpc(fn, args){ const {data, error} = await sb.rpc(fn, args||{}); if(error) throw new Error(error.message); return data; }
-const STATUS = {done:"Hoàn thành", pending:"Chờ đối chiếu", other_unit:"Đơn vị khác"};
+const STATUS = {done:"Hoàn thành", pending:"Chờ đối chiếu", other_unit:"Đơn vị khác", no_cif:"Chưa có CIF"};
 
 // ---------- tabs ----------
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
@@ -230,7 +218,7 @@ async function loadBoard(){
       const gd = g.items.reduce((a,s)=>a+s.done,0), gt = g.items.reduce((a,s)=>a+s.target,0);
       return `<div class="grp">${esc(g.name)} · ${gd}/${gt}</div><div class="card">` + items.map((s,i) => {
         const pd = Math.min(100, s.done/s.target*100), pr = Math.min(100, s.registered/s.target*100);
-        return `<div class="row"><div class="rank ${i===0&&s.done>0?"r1":""}">${i+1}</div><div class="who"><div class="n">${esc(s.name)}</div><div class="bar ${s.done>=s.target?"full":""}"><i class="reg" style="width:${pr}%"></i><i class="dn" style="width:${pd}%"></i></div></div><div class="num"><b>${s.done}</b>/${s.target}<small>đăng ký ${s.registered}</small></div></div>`;
+        return `<div class="row"><div class="rank ${i===0&&s.done>0?"r1":""}">${i+1}</div><div class="who"><div class="n">${esc(s.name)}</div><div class="bar ${s.done>=s.target?"full":""}"><i class="reg" style="width:${pr}%"></i><i class="dn" style="width:${pd}%"></i></div></div><div class="num"><b>${s.done}</b>/${s.target}<small>đăng ký ${s.registered}${s.no_cif?` · ${s.no_cif} chưa CIF`:""}</small></div></div>`;
       }).join("") + `</div>`;
     }).join("");
     fillStaffSelects(st);
@@ -239,58 +227,57 @@ async function loadBoard(){
 function fillStaffSelects(st){
   const opts = st.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
   if($("selStaff").options.length<=1){ $("selStaff").innerHTML = `<option value="">— Chọn tên —</option>`+opts; const last = store.get("qt_staff"); if(last) $("selStaff").value = last; }
-  if(!$("rsStaff").options.length) $("rsStaff").innerHTML = opts;
   if($("fStaff").options.length<=1) $("fStaff").innerHTML = `<option value="">Tất cả cán bộ</option>` + st.map(s=>`<option>${esc(s.name)}</option>`).join("");
 }
 
 // ---------- cán bộ ----------
-let ME = null; // {id, pin}
+let ME = null; // {id}
 function meInfo(){ return (BOARD?.staff||[]).find(s=>s.id==ME?.id); }
-async function login(id, pin, silent){
+async function login(id, silent){
   try{
-    const r = await rpc("staff_login", {p_staff:+id, p_pin:pin});
-    if(!r.ok){ if(!silent) say("loginMsg", r.message, "bad"); store.del("qt_pin"); return; }
-    ME = {id:+id, pin}; store.set("qt_staff", id); store.set("qt_pin", pin);
+    const r = await rpc("my_entries", {p_staff:+id});
+    ME = {id:+id}; store.set("qt_staff", id);
     $("loginCard").classList.add("hidden"); $("staffArea").classList.remove("hidden");
     const m = meInfo(); $("meName").textContent = m?.name || ""; $("meGrp").textContent = m ? `${m.grp} · chỉ tiêu ${m.target} KH` : "";
     renderMine(r.entries);
   }catch(e){ if(!silent) say("loginMsg", e.message, "bad"); }
 }
-$("btnLogin").onclick = () => { const id=$("selStaff").value, pin=$("inPin").value.trim(); if(!id) return say("loginMsg","Vui lòng chọn tên","bad"); login(id,pin); };
-$("inPin").onkeydown = e => { if(e.key==="Enter") $("btnLogin").click(); };
-$("btnLogout").onclick = () => { ME=null; store.del("qt_pin"); $("inPin").value=""; $("staffArea").classList.add("hidden"); $("loginCard").classList.remove("hidden"); say("loginMsg",""); };
+$("btnLogin").onclick = () => { const id=$("selStaff").value; if(!id) return say("loginMsg","Vui lòng chọn tên","bad"); login(id); };
+$("btnLogout").onclick = () => { ME=null; store.del("qt_staff"); $("staffArea").classList.add("hidden"); $("loginCard").classList.remove("hidden"); say("loginMsg",""); say("cifMsg",""); };
 function renderMine(list){
   const m = meInfo(); list = list || [];
   $("mReg").textContent = list.length; $("mDone").textContent = list.filter(x=>x.status==="done").length; $("mTarget").textContent = m?.target ?? "–";
-  $("myList").innerHTML = list.length ? list.map(x => `<div class="ent"><div style="flex:1"><div class="c">${esc(x.cif)}</div><div class="d">${fmtD(x.created_at)}${x.note? " · "+esc(x.note):""}${x.status==="other_unit"? " · ghi nhận tại "+esc(unitName(x.other_unit)):""}</div></div><span class="tag ${x.status}">${STATUS[x.status]}</span>${x.status!=="done"?`<button class="btn sm ghost" data-del="${x.id}" aria-label="Xoá">✕</button>`:""}</div>`).join("") : `<span class="muted">Chưa có khách hàng nào.</span>`;
+  $("myList").innerHTML = list.length ? list.map(x => `<div class="ent" style="flex-wrap:wrap"><div style="flex:1;min-width:0"><div class="c">${esc(x.cust_name||"")}</div><div class="d">${x.cif?"CIF "+esc(x.cif):"Chưa có CIF"} · ${fmtD(x.created_at)}${x.status==="other_unit"? " · ghi nhận tại "+esc(unitName(x.other_unit)):""}</div></div><span class="tag ${x.status}">${STATUS[x.status]}</span>${x.status==="no_cif"?`<button class="btn sm" data-add="${x.id}">+ CIF</button>`:""}${x.status!=="done"?`<button class="btn sm ghost" data-del="${x.id}" aria-label="Xoá">✕</button>`:""}${x.status==="no_cif"?`<div class="flex hidden" id="addcif-${x.id}" style="width:100%;margin-top:8px"><input inputmode="numeric" placeholder="Nhập số CIF"><button class="btn sm" data-save="${x.id}">Lưu</button></div>`:""}</div>`).join("") : `<span class="muted">Chưa có khách hàng nào.</span>`;
   $("myList").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
     if(b.dataset.c!=="1"){ b.dataset.c="1"; b.textContent="Xoá?"; setTimeout(()=>{b.dataset.c="";b.textContent="✕"},3000); return; }
-    const r = await rpc("delete_entry",{p_staff:ME.id,p_pin:ME.pin,p_id:+b.dataset.del}); if(!r.ok) alertMsg(r.message); refreshMine(); loadBoard();
+    const r = await rpc("delete_entry",{p_staff:ME.id,p_id:+b.dataset.del}); if(!r.ok) say("cifMsg", r.message, "bad"); refreshMine(); loadBoard();
+  });
+  $("myList").querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const box=$("addcif-"+b.dataset.add); box.classList.toggle("hidden"); box.querySelector("input").focus(); });
+  $("myList").querySelectorAll("[data-save]").forEach(b => b.onclick = async () => {
+    const inp = $("addcif-"+b.dataset.save).querySelector("input"); const c = inp.value.trim(); if(!c) return inp.focus();
+    b.disabled = true;
+    try{ const r = await rpc("set_cif",{p_staff:ME.id,p_id:+b.dataset.save,p_cif:c}); say("cifMsg", r.message, r.ok?"ok":"bad"); if(r.ok){ await loadBoard(); await refreshMine(); } }
+    catch(e){ say("cifMsg", e.message, "bad"); }
+    b.disabled = false;
   });
 }
-function alertMsg(t){ say("cifMsg", t, "bad"); }
-async function refreshMine(){ const r = await rpc("my_entries",{p_staff:ME.id,p_pin:ME.pin}); if(r.ok) renderMine(r.entries); }
+async function refreshMine(){ const r = await rpc("my_entries",{p_staff:ME.id}); if(r.ok) renderMine(r.entries); }
 $("btnCheck").onclick = async () => {
-  const c = $("inCif").value.trim(); if(!c) return say("cifMsg","Nhập số CIF","bad");
-  try{ const r = await rpc("check_cif",{p_staff:ME.id,p_pin:ME.pin,p_cif:c});
+  const c = $("inCif").value.trim(); if(!c) return say("cifMsg","Khách chưa có CIF thì cứ đăng ký, bổ sung CIF sau bằng nút “+ CIF” trong danh sách.","info");
+  try{ const r = await rpc("check_cif",{p_staff:ME.id,p_cif:c});
     say("cifMsg", r.message + (r.ok && r.already_done ? " KH này đã có trong dữ liệu mới nhất – đăng ký sẽ được tính ngay." : ""), r.ok?"ok":"bad");
   }catch(e){ say("cifMsg", e.message, "bad"); }
 };
 $("btnAdd").onclick = async () => {
-  const c = $("inCif").value.trim(); if(!c) return say("cifMsg","Nhập số CIF","bad");
+  const nm = $("inNote").value.trim(); if(nm.length<2){ $("inNote").focus(); return say("cifMsg","Vui lòng nhập tên khách hàng","bad"); }
   $("btnAdd").disabled = true;
-  try{ const r = await rpc("add_entry",{p_staff:ME.id,p_pin:ME.pin,p_cif:c,p_note:$("inNote").value});
+  try{ const r = await rpc("add_entry",{p_staff:ME.id,p_cif:$("inCif").value.trim(),p_name:nm});
     say("cifMsg", r.message, r.ok?"ok":"bad");
     if(r.ok){ $("inCif").value=""; $("inNote").value=""; await loadBoard(); await refreshMine(); }
   }catch(e){ say("cifMsg", e.message, "bad"); }
   $("btnAdd").disabled = false;
 };
-$("inCif").onkeydown = e => { if(e.key==="Enter") $("btnCheck").click(); };
-$("btnChPin").onclick = async () => {
-  const n = $("inNewPin").value.trim();
-  const r = await rpc("change_pin",{p_staff:ME.id,p_pin:ME.pin,p_new:n});
-  if(r.ok){ ME.pin=n; store.set("qt_pin",n); $("inNewPin").value=""; say("pinMsg","Đã đổi PIN","ok"); } else say("pinMsg", r.message, "bad");
-};
+$("inCif").onkeydown = e => { if(e.key==="Enter") $("btnAdd").click(); };
 
 // ---------- quản trị ----------
 let ADM = null, ADM_ROWS = [], PARSED = null, XLSX_LOADED = null;
@@ -309,7 +296,7 @@ async function loadAdmin(){
 function renderAdm(){
   const fs=$("fStaff").value, ft=$("fStatus").value;
   const rows = ADM_ROWS.filter(r=>(!fs||r.staff===fs)&&(!ft||r.status===ft));
-  $("admRows").innerHTML = rows.map(r=>`<tr><td>${esc(r.staff)}</td><td><b>${esc(r.cif)}</b>${r.note?`<div class="muted">${esc(r.note)}</div>`:""}</td><td>${fmtD(r.created_at)}</td><td><span class="tag ${r.status}">${STATUS[r.status]}</span>${r.status==="other_unit"?`<div class="muted">${esc(unitName(r.unit))}</div>`:""}</td><td><button class="btn sm ghost" data-adel="${r.id}">✕</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted">Không có dữ liệu</td></tr>`;
+  $("admRows").innerHTML = rows.map(r=>`<tr><td>${esc(r.staff)}</td><td><b>${esc(r.cust_name||"")}</b><div class="muted">${r.cif?"CIF "+esc(r.cif):"Chưa có CIF"}</div></td><td>${fmtD(r.created_at)}</td><td><span class="tag ${r.status}">${STATUS[r.status]}</span>${r.status==="other_unit"?`<div class="muted">${esc(unitName(r.unit))}</div>`:""}</td><td><button class="btn sm ghost" data-adel="${r.id}">✕</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted">Không có dữ liệu</td></tr>`;
   $("admRows").querySelectorAll("[data-adel]").forEach(b=>b.onclick=async()=>{
     if(b.dataset.c!=="1"){ b.dataset.c="1"; b.textContent="Xoá?"; setTimeout(()=>{b.dataset.c="";b.textContent="✕"},3000); return; }
     await rpc("admin_delete_entry",{p_pin:ADM,p_id:+b.dataset.adel}); loadAdmin(); loadBoard();
@@ -346,17 +333,16 @@ $("btnUpload").onclick = async () => {
   $("btnUpload").disabled=false;
 };
 $("btnCsv").onclick = () => {
-  const lines = [["Cán bộ","Bộ phận","CIF","Ghi chú","Ngày đăng ký","Trạng thái","Đơn vị ghi nhận"]].concat(ADM_ROWS.map(r=>[r.staff,r.grp,r.cif,r.note||"",fmtDT(r.created_at),STATUS[r.status],r.unit?unitName(r.unit):""]));
+  const lines = [["Cán bộ","Bộ phận","Tên khách hàng","CIF","Ngày đăng ký","Trạng thái","Đơn vị ghi nhận"]].concat(ADM_ROWS.map(r=>[r.staff,r.grp,r.cust_name||"",r.cif||"",fmtDT(r.created_at),STATUS[r.status],r.unit?unitName(r.unit):""]));
   const csv = "﻿"+lines.map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="dang-ky-khach-hang-"+$("inDate").value+".csv"; a.click();
 };
-$("btnRs").onclick = async () => { const r = await rpc("admin_set_pin",{p_pin:ADM,p_staff:+$("rsStaff").value,p_new:$("rsPin").value.trim()}); say("rsMsg", r.ok?"Đã cấp PIN mới":(r.message||"Lỗi"), r.ok?"ok":"bad"); if(r.ok) $("rsPin").value=""; };
 
 // ---------- khởi động ----------
 (async () => {
   await loadBoard();
-  const sid = store.get("qt_staff"), pin = store.get("qt_pin");
-  if(sid && pin) login(sid, pin, true);
+  const sid = store.get("qt_staff");
+  if(sid) login(sid, true);
   setInterval(()=>{ if(document.visibilityState==="visible" && $("tab-board").classList.contains("on")) loadBoard(); }, 60000);
 })();
 </script>
