@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chạy đua 20 ngày – PGD Quỳnh Tam</title>
+<meta name="theme-color" content="#006b68">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--teal:#006b68;--teal2:#00857f;--teal-l:#e6f3f2;--gold:#f5b800;--gold-l:#fff6d6;--ink:#17302f;--mut:#5d7372;--line:#dbe6e5;--ok:#1a8a4a;--ok-l:#e3f5ea;--bad:#c0392b;--bad-l:#fdecea;--warn:#a86a00;--bg:#f4f7f7}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;-webkit-text-size-adjust:100%}
+header{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;padding:18px 16px 54px}
+header .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+header h1{font-size:20px;margin:4px 0 2px;line-height:1.25}
+header .sub{font-size:13px;opacity:.9}
+.wrap{max-width:760px;margin:0 auto;padding:0 12px 90px}
+.hero{background:#fff;border-radius:14px;margin-top:-40px;padding:14px;box-shadow:0 4px 14px rgba(0,60,58,.10);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.hero b{display:block;font-size:24px;color:var(--teal)}
+.hero span{font-size:12px;color:var(--mut)}
+.hero .gold b{color:var(--warn)}
+.bigbar{grid-column:1/-1;height:10px;background:var(--teal-l);border-radius:6px;overflow:hidden;margin-top:4px}
+.bigbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ffd34d);border-radius:6px;transition:width .6s}
+.meta{grid-column:1/-1;font-size:12px;color:var(--mut)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 0 9px;font-size:13px;color:var(--mut);font-weight:600}
+nav button.on{color:var(--teal);box-shadow:inset 0 3px 0 var(--gold)}
+section{display:none;margin-top:16px}section.on{display:block}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--teal)}
+.grp{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:16px 4px 6px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.rank{width:24px;height:24px;border-radius:50%;background:var(--teal-l);color:var(--teal);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.rank.r1{background:var(--gold);color:#fff}
+.who{flex:1;min-width:0}
+.who .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:7px;background:var(--teal-l);border-radius:4px;overflow:hidden;margin-top:5px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.bar .reg{background:#a9d3cf}.bar .dn{background:var(--teal)}
+.bar.full .dn{background:var(--ok)}
+.num{text-align:right;font-size:13px;flex:none;min-width:62px}
+.num b{font-size:16px}
+.num small{display:block;color:var(--mut);font-size:11px}
+.legend{font-size:12px;color:var(--mut);display:flex;gap:14px;margin:4px 4px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px;font-weight:600}
+input,select{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--teal2);border-color:transparent}
+.btn{display:inline-block;border:0;border-radius:9px;padding:12px 16px;font-size:15px;font-weight:700;background:var(--teal);color:#fff;cursor:pointer}
+.btn.gold{background:var(--gold);color:#3b2b00}
+.btn.ghost{background:var(--teal-l);color:var(--teal)}
+.btn.sm{padding:6px 10px;font-size:13px;font-weight:600}
+.btn:disabled{opacity:.5}
+.btn.full{width:100%;margin-top:12px}
+.flex{display:flex;gap:8px;align-items:flex-end}.flex>*{flex:1}.flex>.btn{flex:none}
+.msg{margin-top:10px;padding:10px 12px;border-radius:9px;font-size:14px;line-height:1.4}
+.msg.ok{background:var(--ok-l);color:var(--ok)}.msg.bad{background:var(--bad-l);color:var(--bad)}.msg.info{background:var(--gold-l);color:#6b4b00}
+.ent{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.ent:first-child{border-top:0}
+.ent .c{font-weight:700;font-variant-numeric:tabular-nums}
+.ent .d{color:var(--mut);font-size:12px}
+.tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:20px;white-space:nowrap}
+.tag.done{background:var(--ok-l);color:var(--ok)}.tag.pending{background:var(--gold-l);color:var(--warn)}.tag.other_unit{background:var(--bad-l);color:var(--bad)}
+.muted{color:var(--mut);font-size:13px}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
+.tablewrap{max-height:420px;overflow:auto}
+.who-chip{display:flex;justify-content:space-between;align-items:center;background:var(--teal-l);padding:10px 12px;border-radius:9px;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:10px 0}
+.stats div{background:var(--bg);border-radius:9px;padding:8px}
+.stats b{display:block;font-size:20px;color:var(--teal)}
+.stats span{font-size:11px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <div class="k">BIDV Phủ Quỳ · PGD Quỳnh Tam</div>
+  <h1 id="title">Chạy đua 20 ngày – KH cá nhân vay vốn tăng mới 2026</h1>
+  <div class="sub" id="dates">&nbsp;</div>
+</header>
+<div class="wrap">
+  <div class="hero">
+    <div><b id="hDone">–</b><span>Đã hoàn thành</span></div>
+    <div><b id="hTarget">–</b><span>Chỉ tiêu phòng</span></div>
+    <div class="gold"><b id="hDays">–</b><span>Ngày còn lại</span></div>
+    <div class="bigbar"><i id="hBar" style="width:0"></i></div>
+    <div class="meta" id="hMeta">Đang tải…</div>
+  </div>
+
+  <!-- TIẾN ĐỘ -->
+  <section id="tab-board" class="on">
+    <div class="legend"><span><i style="background:var(--teal)"></i>Đã hoàn thành (có trong dữ liệu)</span><span><i style="background:#a9d3cf"></i>Đã đăng ký, chờ đối chiếu</span></div>
+    <div id="board"></div>
+  </section>
+
+  <!-- NHẬP KH -->
+  <section id="tab-entry">
+    <div class="card" id="loginCard">
+      <h2>Đăng nhập cán bộ</h2>
+      <label for="selStaff">Họ tên</label>
+      <select id="selStaff"><option value="">— Chọn tên —</option></select>
+      <label for="inPin">Mã PIN</label>
+      <input id="inPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN được cấp">
+      <button class="btn full" id="btnLogin">Vào nhập khách hàng</button>
+      <div id="loginMsg"></div>
+    </div>
+    <div id="staffArea" class="hidden">
+      <div class="who-chip"><div><b id="meName"></b><div class="muted" id="meGrp"></div></div><button class="btn sm ghost" id="btnLogout">Đổi người</button></div>
+      <div class="card">
+        <h2>Đăng ký khách hàng</h2>
+        <label for="inCif">Số CIF khách hàng</label>
+        <input id="inCif" inputmode="numeric" autocomplete="off" placeholder="VD: 10033965">
+        <label for="inNote">Ghi chú (tuỳ chọn)</label>
+        <input id="inNote" maxlength="200" placeholder="Tên KH / sản phẩm vay…">
+        <div class="flex" style="margin-top:12px">
+          <button class="btn ghost" id="btnCheck" style="flex:1">Kiểm tra</button>
+          <button class="btn" id="btnAdd" style="flex:1.4">Đăng ký</button>
+        </div>
+        <div id="cifMsg"></div>
+      </div>
+      <div class="card">
+        <h2>Khách hàng của tôi</h2>
+        <div class="stats"><div><b id="mReg">0</b><span>Đã đăng ký</span></div><div><b id="mDone">0</b><span>Hoàn thành</span></div><div><b id="mTarget">0</b><span>Chỉ tiêu</span></div></div>
+        <div id="myList" class="muted">Chưa có khách hàng nào.</div>
+      </div>
+      <div class="card">
+        <h2>Đổi mã PIN</h2>
+        <div class="flex"><input id="inNewPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN mới (4–8 số)"><button class="btn ghost" id="btnChPin">Đổi</button></div>
+        <div id="pinMsg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUẢN TRỊ -->
+  <section id="tab-admin">
+    <div class="card" id="admLoginCard">
+      <h2>Quản trị</h2>
+      <label for="inAdm">Mã quản trị</label>
+      <input id="inAdm" type="password" inputmode="numeric" autocomplete="off">
+      <button class="btn full" id="btnAdm">Đăng nhập</button>
+      <div id="admMsg"></div>
+    </div>
+    <div id="admArea" class="hidden">
+      <div class="card">
+        <h2>Tải dữ liệu CIF hằng ngày</h2>
+        <p class="muted" style="margin:0">File xuất từ báo cáo (dạng "Check_so_luong_khach_hang…xls"), có cột <b>Mã KH (CIF)</b> và <b>Mã – Tên đơn vị tổ chức cấp 6</b>. CIF nhân viên đã đăng ký xuất hiện trong file thuộc PGD Hòa Hiếu sẽ tự động được tính hoàn thành.</p>
+        <label for="inFile">Chọn file (.xls, .xlsx, .csv)</label>
+        <input id="inFile" type="file" accept=".xls,.xlsx,.csv">
+        <div class="flex">
+          <div><label for="inDate">Số liệu ngày</label><input id="inDate" type="date"></div>
+          <div><label for="selKind">Loại</label><select id="selKind"><option value="daily">Cập nhật hằng ngày</option><option value="baseline">Danh sách gốc (thay toàn bộ)</option></select></div>
+        </div>
+        <div id="filePrev"></div>
+        <button class="btn gold full" id="btnUpload" disabled>Tải lên &amp; đối chiếu</button>
+        <div id="upMsg"></div>
+        <div id="upHist" class="muted" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>Danh sách khách hàng đã đăng ký</h2>
+        <div class="flex"><select id="fStaff"><option value="">Tất cả cán bộ</option></select><select id="fStatus"><option value="">Mọi trạng thái</option><option value="done">Hoàn thành</option><option value="pending">Chờ đối chiếu</option><option value="other_unit">Ghi nhận ở đơn vị khác</option></select></div>
+        <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Cán bộ</th><th>CIF</th><th>Ngày</th><th>Trạng thái</th><th></th></tr></thead><tbody id="admRows"></tbody></table></div>
+        <button class="btn ghost full" id="btnCsv">Tải danh sách (.csv)</button>
+      </div>
+      <div class="card">
+        <h2>Cấp lại PIN cho cán bộ</h2>
+        <div class="flex"><select id="rsStaff"></select><input id="rsPin" inputmode="numeric" maxlength="8" placeholder="PIN mới"><button class="btn ghost" id="btnRs">Lưu</button></div>
+        <div id="rsMsg"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<nav>
+  <button data-t="board" class="on">Tiến độ</button>
+  <button data-t="entry">Nhập khách hàng</button>
+  <button data-t="admin">Quản trị</button>
+</nav>
+
+<script>
+// ====== CẤU HÌNH ======
+const SUPABASE_URL = "https://zykeajnbedbwtacbpfis.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Pk5RY80nHtkUGwlIhkqMZg_LDmQUlbu";
+const UNIT_CODE = "112100513151";
+const UNITS = {"112100513121":"Phòng KHCN","112100513150":"PGD Thái Hòa","112100513151":"PGD Hòa Hiếu","112100513152":"PGD Tam Hợp","112100513153":"PGD Nghĩa Đàn","112100513154":"PGD Quỳ Hợp","112100513155":"PGD Đông Hiếu","112100513156":"PGD Quế Phong","119000513000":"Phòng Chung"};
+// ======================
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:false}});
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const unitName = u => UNITS[u] || u || "đơn vị khác";
+const vnParts = s => { const d = new Date(new Date(s).getTime() + 7*3600e3); const p = n => String(n).padStart(2,"0"); return {d:p(d.getUTCDate()), m:p(d.getUTCMonth()+1), h:p(d.getUTCHours()), i:p(d.getUTCMinutes())}; };
+const fmtD = s => { if(!s) return ""; const p = vnParts(s); return `${p.d}/${p.m}`; };
+const fmtDT = s => { if(!s) return ""; const p = vnParts(s); return `${p.h}:${p.i} ${p.d}/${p.m}`; };
+const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} }, del(k){ try{localStorage.removeItem(k)}catch(e){} } };
+const unitize = t => String(t ?? "").replace(/\(?(1\d{11})\)?/g, (m,c) => UNITS[c] ? "(" + UNITS[c] + ")" : m);
+function say(el, text, kind){ text = unitize(text); $(el).innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ""; }
+async function rpc(fn, args){ const {data, error} = await sb.rpc(fn, args||{}); if(error) throw new Error(error.message); return data; }
+const STATUS = {done:"Hoàn thành", pending:"Chờ đối chiếu", other_unit:"Đơn vị khác"};
+
+// ---------- tabs ----------
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x===b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id==="tab-"+b.dataset.t));
+  if(b.dataset.t==="board") loadBoard();
+  window.scrollTo({top:0});
+});
+
+// ---------- tiến độ ----------
+let BOARD = null;
+async function loadBoard(){
+  try{
+    BOARD = await rpc("get_board");
+    const st = BOARD.staff || [];
+    const tgt = st.reduce((a,s)=>a+s.target,0), done = st.reduce((a,s)=>a+Math.min(s.done,s.target),0), doneAll = st.reduce((a,s)=>a+s.done,0), reg = st.reduce((a,s)=>a+s.registered,0);
+    if(BOARD.title) $("title").textContent = BOARD.title;
+    const sd = BOARD.start_date, ed = BOARD.end_date;
+    $("dates").textContent = sd && ed ? `Từ ${sd.split("-").reverse().join("/")} đến ${ed.split("-").reverse().join("/")}` : "";
+    const today = new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Ho_Chi_Minh"})); today.setHours(0,0,0,0);
+    const end = ed ? new Date(ed+"T00:00:00") : null;
+    $("hDays").textContent = end ? Math.max(0, Math.round((end-today)/864e5)+1) : "–";
+    $("hDone").textContent = doneAll; $("hTarget").textContent = tgt;
+    $("hBar").style.width = (tgt? Math.min(100, done/tgt*100):0)+"%";
+    const lu = BOARD.last_upload;
+    $("hMeta").textContent = `Đã đăng ký ${reg} KH · ` + (lu ? `Dữ liệu đối chiếu ngày ${lu.data_date ? lu.data_date.split("-").reverse().join("/") : fmtD(lu.created_at)} (tải lúc ${fmtDT(lu.created_at)})` : "Chưa có dữ liệu đối chiếu");
+    const groups = [];
+    st.forEach(s => { let g = groups.find(x=>x.name===s.grp); if(!g){ g={name:s.grp,items:[]}; groups.push(g);} g.items.push(s); });
+    $("board").innerHTML = groups.map(g => {
+      const items = [...g.items].sort((a,b)=> (b.done/b.target - a.done/a.target) || (b.registered-a.registered));
+      const gd = g.items.reduce((a,s)=>a+s.done,0), gt = g.items.reduce((a,s)=>a+s.target,0);
+      return `<div class="grp">${esc(g.name)} · ${gd}/${gt}</div><div class="card">` + items.map((s,i) => {
+        const pd = Math.min(100, s.done/s.target*100), pr = Math.min(100, s.registered/s.target*100);
+        return `<div class="row"><div class="rank ${i===0&&s.done>0?"r1":""}">${i+1}</div><div class="who"><div class="n">${esc(s.name)}</div><div class="bar ${s.done>=s.target?"full":""}"><i class="reg" style="width:${pr}%"></i><i class="dn" style="width:${pd}%"></i></div></div><div class="num"><b>${s.done}</b>/${s.target}<small>đăng ký ${s.registered}</small></div></div>`;
+      }).join("") + `</div>`;
+    }).join("");
+    fillStaffSelects(st);
+  }catch(e){ $("hMeta").textContent = "Không tải được dữ liệu: " + e.message; }
+}
+function fillStaffSelects(st){
+  const opts = st.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
+  if($("selStaff").options.length<=1){ $("selStaff").innerHTML = `<option value="">— Chọn tên —</option>`+opts; const last = store.get("qt_staff"); if(last) $("selStaff").value = last; }
+  if(!$("rsStaff").options.length) $("rsStaff").innerHTML = opts;
+  if($("fStaff").options.length<=1) $("fStaff").innerHTML = `<option value="">Tất cả cán bộ</option>` + st.map(s=>`<option>${esc(s.name)}</option>`).join("");
+}
+
+// ---------- cán bộ ----------
+let ME = null; // {id, pin}
+function meInfo(){ return (BOARD?.staff||[]).find(s=>s.id==ME?.id); }
+async function login(id, pin, silent){
+  try{
+    const r = await rpc("staff_login", {p_staff:+id, p_pin:pin});
+    if(!r.ok){ if(!silent) say("loginMsg", r.message, "bad"); store.del("qt_pin"); return; }
+    ME = {id:+id, pin}; store.set("qt_staff", id); store.set("qt_pin", pin);
+    $("loginCard").classList.add("hidden"); $("staffArea").classList.remove("hidden");
+    const m = meInfo(); $("meName").textContent = m?.name || ""; $("meGrp").textContent = m ? `${m.grp} · chỉ tiêu ${m.target} KH` : "";
+    renderMine(r.entries);
+  }catch(e){ if(!silent) say("loginMsg", e.message, "bad"); }
+}
+$("btnLogin").onclick = () => { const id=$("selStaff").value, pin=$("inPin").value.trim(); if(!id) return say("loginMsg","Vui lòng chọn tên","bad"); login(id,pin); };
+$("inPin").onkeydown = e => { if(e.key==="Enter") $("btnLogin").click(); };
+$("btnLogout").onclick = () => { ME=null; store.del("qt_pin"); $("inPin").value=""; $("staffArea").classList.add("hidden"); $("loginCard").classList.remove("hidden"); say("loginMsg",""); };
+function renderMine(list){
+  const m = meInfo(); list = list || [];
+  $("mReg").textContent = list.length; $("mDone").textContent = list.filter(x=>x.status==="done").length; $("mTarget").textContent = m?.target ?? "–";
+  $("myList").innerHTML = list.length ? list.map(x => `<div class="ent"><div style="flex:1"><div class="c">${esc(x.cif)}</div><div class="d">${fmtD(x.created_at)}${x.note? " · "+esc(x.note):""}${x.status==="other_unit"? " · ghi nhận tại "+esc(unitName(x.other_unit)):""}</div></div><span class="tag ${x.status}">${STATUS[x.status]}</span>${x.status!=="done"?`<button class="btn sm ghost" data-del="${x.id}" aria-label="Xoá">✕</button>`:""}</div>`).join("") : `<span class="muted">Chưa có khách hàng nào.</span>`;
+  $("myList").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    if(b.dataset.c!=="1"){ b.dataset.c="1"; b.textContent="Xoá?"; setTimeout(()=>{b.dataset.c="";b.textContent="✕"},3000); return; }
+    const r = await rpc("delete_entry",{p_staff:ME.id,p_pin:ME.pin,p_id:+b.dataset.del}); if(!r.ok) alertMsg(r.message); refreshMine(); loadBoard();
+  });
+}
+function alertMsg(t){ say("cifMsg", t, "bad"); }
+async function refreshMine(){ const r = await rpc("my_entries",{p_staff:ME.id,p_pin:ME.pin}); if(r.ok) renderMine(r.entries); }
+$("btnCheck").onclick = async () => {
+  const c = $("inCif").value.trim(); if(!c) return say("cifMsg","Nhập số CIF","bad");
+  try{ const r = await rpc("check_cif",{p_staff:ME.id,p_pin:ME.pin,p_cif:c});
+    say("cifMsg", r.message + (r.ok && r.already_done ? " KH này đã có trong dữ liệu mới nhất – đăng ký sẽ được tính ngay." : ""), r.ok?"ok":"bad");
+  }catch(e){ say("cifMsg", e.message, "bad"); }
+};
+$("btnAdd").onclick = async () => {
+  const c = $("inCif").value.trim(); if(!c) return say("cifMsg","Nhập số CIF","bad");
+  $("btnAdd").disabled = true;
+  try{ const r = await rpc("add_entry",{p_staff:ME.id,p_pin:ME.pin,p_cif:c,p_note:$("inNote").value});
+    say("cifMsg", r.message, r.ok?"ok":"bad");
+    if(r.ok){ $("inCif").value=""; $("inNote").value=""; await loadBoard(); await refreshMine(); }
+  }catch(e){ say("cifMsg", e.message, "bad"); }
+  $("btnAdd").disabled = false;
+};
+$("inCif").onkeydown = e => { if(e.key==="Enter") $("btnCheck").click(); };
+$("btnChPin").onclick = async () => {
+  const n = $("inNewPin").value.trim();
+  const r = await rpc("change_pin",{p_staff:ME.id,p_pin:ME.pin,p_new:n});
+  if(r.ok){ ME.pin=n; store.set("qt_pin",n); $("inNewPin").value=""; say("pinMsg","Đã đổi PIN","ok"); } else say("pinMsg", r.message, "bad");
+};
+
+// ---------- quản trị ----------
+let ADM = null, ADM_ROWS = [], PARSED = null, XLSX_LOADED = null;
+function loadXlsx(){ return XLSX_LOADED ||= new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; s.onload=ok; s.onerror=()=>no(new Error("Không tải được thư viện đọc Excel")); document.head.appendChild(s); }); }
+$("btnAdm").onclick = async () => {
+  const p = $("inAdm").value.trim();
+  try{ await rpc("admin_login",{p_pin:p}); ADM=p; $("admLoginCard").classList.add("hidden"); $("admArea").classList.remove("hidden"); loadXlsx().catch(()=>{}); loadAdmin(); }
+  catch(e){ say("admMsg", e.message, "bad"); }
+};
+$("inDate").value = new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Ho_Chi_Minh"});
+async function loadAdmin(){
+  ADM_ROWS = await rpc("admin_entries",{p_pin:ADM}); renderAdm();
+  const h = await rpc("admin_uploads",{p_pin:ADM});
+  $("upHist").innerHTML = h.length ? "Lịch sử tải: " + h.slice(0,6).map(u=>`${u.data_date? u.data_date.split("-").reverse().join("/"):""} (${u.kind==="baseline"?"gốc":"ngày"}, ${u.row_count} CIF)`).join(" · ") : "";
+}
+function renderAdm(){
+  const fs=$("fStaff").value, ft=$("fStatus").value;
+  const rows = ADM_ROWS.filter(r=>(!fs||r.staff===fs)&&(!ft||r.status===ft));
+  $("admRows").innerHTML = rows.map(r=>`<tr><td>${esc(r.staff)}</td><td><b>${esc(r.cif)}</b>${r.note?`<div class="muted">${esc(r.note)}</div>`:""}</td><td>${fmtD(r.created_at)}</td><td><span class="tag ${r.status}">${STATUS[r.status]}</span>${r.status==="other_unit"?`<div class="muted">${esc(unitName(r.unit))}</div>`:""}</td><td><button class="btn sm ghost" data-adel="${r.id}">✕</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted">Không có dữ liệu</td></tr>`;
+  $("admRows").querySelectorAll("[data-adel]").forEach(b=>b.onclick=async()=>{
+    if(b.dataset.c!=="1"){ b.dataset.c="1"; b.textContent="Xoá?"; setTimeout(()=>{b.dataset.c="";b.textContent="✕"},3000); return; }
+    await rpc("admin_delete_entry",{p_pin:ADM,p_id:+b.dataset.adel}); loadAdmin(); loadBoard();
+  });
+}
+$("fStaff").onchange = renderAdm; $("fStatus").onchange = renderAdm;
+$("inFile").onchange = async () => {
+  PARSED=null; $("btnUpload").disabled=true; say("upMsg",""); const f=$("inFile").files[0]; if(!f) return;
+  try{
+    await loadXlsx();
+    const wb = XLSX.read(await f.arrayBuffer(), {type:"array"});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:""});
+    let hr=-1, cc=-1, uc=-1;
+    for(let i=0;i<Math.min(aoa.length,20);i++){ const r=aoa[i].map(x=>String(x).toLowerCase());
+      const c=r.findIndex(x=>x.includes("cif")); if(c>=0){ hr=i; cc=c; uc=r.findIndex(x=>x.includes("cấp 6")||x.includes("cap 6")); if(uc<0) uc=r.findIndex(x=>x.includes("đơn vị")||x.includes("don vi")); break; } }
+    if(hr<0) throw new Error("Không tìm thấy cột có chữ “CIF” trong 20 dòng đầu.");
+    const rows=[]; for(let i=hr+1;i<aoa.length;i++){ const c=String(aoa[i][cc]).replace(/\D/g,""); if(!c) continue; const u = uc>=0 ? String(aoa[i][uc]).split(" - ")[0].trim() : ""; rows.push({c,u}); }
+    const uniq = new Set(rows.map(r=>r.c.replace(/^0+/,""))).size, unit = new Set(rows.filter(r=>r.u===UNIT_CODE).map(r=>r.c)).size;
+    const m = f.name.match(/(\d{1,2})[._-](\d{1,2})[._-](20\d\d)/); if(m) $("inDate").value = `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+    PARSED = {rows, name:f.name};
+    say("filePrev", `Đọc được ${rows.length} dòng · ${uniq} CIF khác nhau · PGD Hòa Hiếu: ${unit} CIF${uc<0?" · ⚠ không thấy cột đơn vị, sẽ không xác định được đơn vị":""}`, "info");
+    $("btnUpload").disabled=false;
+  }catch(e){ say("filePrev", e.message, "bad"); }
+};
+$("btnUpload").onclick = async () => {
+  if(!PARSED) return; const kind=$("selKind").value;
+  if(kind==="baseline" && !confirm("Thay toàn bộ DANH SÁCH GỐC? Các CIF trong file này sẽ bị coi là đã ghi nhận từ trước và không được đăng ký.")) return;
+  $("btnUpload").disabled=true; say("upMsg","Đang tải lên…","info");
+  try{ const r = await rpc("admin_upload",{p_pin:ADM,p_kind:kind,p_rows:PARSED.rows,p_file:PARSED.name,p_date:$("inDate").value||null});
+    say("upMsg", `Xong: ${r.rows} CIF (Hòa Hiếu ${r.unit_rows}). Có ${r.newly_done} khách hàng đăng ký mới được tính hoàn thành.`, "ok");
+    loadAdmin(); loadBoard();
+  }catch(e){ say("upMsg", e.message, "bad"); }
+  $("btnUpload").disabled=false;
+};
+$("btnCsv").onclick = () => {
+  const lines = [["Cán bộ","Bộ phận","CIF","Ghi chú","Ngày đăng ký","Trạng thái","Đơn vị ghi nhận"]].concat(ADM_ROWS.map(r=>[r.staff,r.grp,r.cif,r.note||"",fmtDT(r.created_at),STATUS[r.status],r.unit?unitName(r.unit):""]));
+  const csv = "﻿"+lines.map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="dang-ky-khach-hang-"+$("inDate").value+".csv"; a.click();
+};
+$("btnRs").onclick = async () => { const r = await rpc("admin_set_pin",{p_pin:ADM,p_staff:+$("rsStaff").value,p_new:$("rsPin").value.trim()}); say("rsMsg", r.ok?"Đã cấp PIN mới":(r.message||"Lỗi"), r.ok?"ok":"bad"); if(r.ok) $("rsPin").value=""; };
+
+// ---------- khởi động ----------
+(async () => {
+  await loadBoard();
+  const sid = store.get("qt_staff"), pin = store.get("qt_pin");
+  if(sid && pin) login(sid, pin, true);
+  setInterval(()=>{ if(document.visibilityState==="visible" && $("tab-board").classList.contains("on")) loadBoard(); }, 60000);
+})();
+</script>
+</body>
+</html>
