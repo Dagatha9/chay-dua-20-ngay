@@ -96,6 +96,17 @@ th{color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
     <div id="board"></div>
   </section>
 
+  <!-- DANH SÁCH -->
+  <section id="tab-list">
+    <div class="card">
+      <h2>Toàn bộ khách hàng đã đăng ký</h2>
+      <input id="lQ" placeholder="Tìm theo tên khách hàng hoặc CIF" autocomplete="off">
+      <div class="flex" style="margin-top:8px"><select id="lStaff"><option value="">Tất cả cán bộ</option></select><select id="lStatus"><option value="">Mọi trạng thái</option><option value="done">Hoàn thành</option><option value="pending">Chờ đối chiếu</option><option value="no_cif">Chưa có CIF</option><option value="other_unit">Đơn vị khác</option></select></div>
+      <div class="stats" id="lStats"></div>
+      <div id="lList" class="muted">Đang tải…</div>
+    </div>
+  </section>
+
   <!-- NHẬP KH -->
   <section id="tab-entry">
     <div class="card" id="loginCard">
@@ -162,7 +173,8 @@ th{color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
 </div>
 <nav>
   <button data-t="board" class="on">Tiến độ</button>
-  <button data-t="entry">Nhập khách hàng</button>
+  <button data-t="list">Danh sách</button>
+  <button data-t="entry">Nhập KH</button>
   <button data-t="admin">Quản trị</button>
 </nav>
 
@@ -191,6 +203,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x===b));
   document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id==="tab-"+b.dataset.t));
   if(b.dataset.t==="board") loadBoard();
+  if(b.dataset.t==="list") loadList();
   window.scrollTo({top:0});
 });
 
@@ -227,8 +240,26 @@ async function loadBoard(){
 function fillStaffSelects(st){
   const opts = st.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
   if($("selStaff").options.length<=1){ $("selStaff").innerHTML = `<option value="">— Chọn tên —</option>`+opts; const last = store.get("qt_staff"); if(last) $("selStaff").value = last; }
+  if($("lStaff").options.length<=1) $("lStaff").innerHTML = `<option value="">Tất cả cán bộ</option>` + st.map(s=>`<option>${esc(s.name)}</option>`).join("");
   if($("fStaff").options.length<=1) $("fStaff").innerHTML = `<option value="">Tất cả cán bộ</option>` + st.map(s=>`<option>${esc(s.name)}</option>`).join("");
 }
+
+// ---------- danh sách ----------
+let LIST = [];
+async function loadList(){
+  try{ LIST = await rpc("list_entries"); renderList(); }
+  catch(e){ $("lList").textContent = "Không tải được danh sách: " + e.message; }
+}
+function renderList(){
+  const q = $("lQ").value.trim().toLowerCase(), fs = $("lStaff").value, ft = $("lStatus").value;
+  const norm = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
+  const nq = norm(q);
+  const rows = LIST.filter(r => (!fs || r.staff===fs) && (!ft || r.status===ft) && (!nq || norm(r.cust_name).includes(nq) || String(r.cif||"").includes(q)));
+  const cnt = k => rows.filter(r=>r.status===k).length;
+  $("lStats").innerHTML = `<div><b>${rows.length}</b><span>Khách hàng</span></div><div><b>${cnt("done")}</b><span>Hoàn thành</span></div><div><b>${cnt("no_cif")}</b><span>Chưa có CIF</span></div>`;
+  $("lList").innerHTML = rows.length ? rows.map(r => `<div class="ent"><div style="flex:1;min-width:0"><div class="c">${esc(r.cust_name||"")}</div><div class="d">${r.cif?"CIF "+esc(r.cif):"Chưa có CIF"} · ${esc(r.staff)} · ${fmtD(r.created_at)}${r.status==="other_unit"?" · "+esc(unitName(r.unit)):""}</div></div><span class="tag ${r.status}">${STATUS[r.status]}</span></div>`).join("") : `<span class="muted">Không có khách hàng phù hợp.</span>`;
+}
+$("lQ").oninput = renderList; $("lStaff").onchange = renderList; $("lStatus").onchange = renderList;
 
 // ---------- cán bộ ----------
 let ME = null; // {id}
